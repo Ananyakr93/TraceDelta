@@ -1,0 +1,47 @@
+name: TraceDelta Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'engine/tracedelta/static/workspace.css'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: tracedelta-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Validate and assemble the static demo
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("site")
+          html=p.joinpath("index.html").read_text()
+          data=json.loads(p.joinpath("data.json").read_text())
+          assert len(data["cases"])==2
+          assert all(c["diagnosis"]["factorial"] and c["fix"]["routes"] for c in data["cases"])
+          assert "127.0.0.1:" not in p.joinpath("data.json").read_text()
+          pathlib.Path("/tmp/tracedelta-public.js").write_text(html.split("<script>")[1].split("</script>")[0])
+          PY
+          node --check /tmp/tracedelta-public.js
+          mkdir -p _site
+          cp site/index.html site/data.json _site/
+          cp engine/tracedelta/static/workspace.css _site/theme.css
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

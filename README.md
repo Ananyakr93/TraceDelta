@@ -10,7 +10,7 @@ Local-first performance regression investigation for backend developers.
 [![Release](https://img.shields.io/github/v/release/Ananyakr93/TraceDelta?label=release)](https://github.com/Ananyakr93/TraceDelta/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache%202.0-176b5d)](LICENSE)
 
-[Download for Windows](https://github.com/Ananyakr93/TraceDelta/releases/latest) · [How it works](#how-it-works) · [Measured validation](#measured-validation) · [Build from source](#build-from-source)
+[Try live interactive demo](https://ananyakr93.github.io/TraceDelta/) · [Download for Windows](https://github.com/Ananyakr93/TraceDelta/releases/latest) · [How it works](#how-it-works) · [Measured validation](#measured-validation) · [Build from source](#build-from-source)
 
 </div>
 
@@ -36,6 +36,10 @@ It is built for **authorized local API testing**, without uploading source code 
 | Evidence | Reopen local history, export JSON/Markdown reports and a route-level reproduction configuration. |
 
 **Demo Lab:** automatically starts local API fixtures for a query/cache interaction, slow query or healthy release. Runs the same engine and pages as Real API mode. **Advanced Go Lab:** a separate distributed checkout fixture with network, database, retry, pool and CPU fault experiments, dependency graphs, traces, resource telemetry and optional ML-ranking research.
+
+## Try the public demo
+
+[Open the interactive workspace](https://ananyakr93.github.io/TraceDelta/) and explore two recorded, controlled investigations. Select a case, compare actual matched latency bars, filter trace evidence, reveal measured restoration trials and the interaction effect, review fix verification, and export a compact evidence record. The public site is a static replay of recorded measurements, not a live API tester. Use the portable application below to run new experiments privately.
 
 ## Quick start (Windows x64)
 
