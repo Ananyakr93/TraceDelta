@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: local_fixture_only
+      POSTGRES_DB: tracedelta
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U trace -d tracedelta"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    mem_limit: 256m
+  inventory:
+    build: ./fixture
+    command: ["--role","inventory","--bind","0.0.0.0:8080","--output","/data","--db-fault","${TD_DB_FAULT:-0}","--pool","${TD_POOL:-0}"]
+    environment:
+      TD_PG_DSN: postgres://trace:local_fixture_only@postgres:5432/tracedelta?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    depends_on:
+      postgres: {condition: service_healthy}
+      collector: {condition: service_started}
+    mem_limit: 160m
+    cpus: 1
+  payment:
+    build: ./fixture
+    command: ["--role","payment","--bind","0.0.0.0:8080","--output","/data","--retry","${TD_RETRY:-0}"]
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    mem_limit: 100m
+    cpus: 1
+  shipping:
+    build: ./fixture
+    command: ["--role","shipping","--bind","0.0.0.0:8080","--output","/data","--cpu","${TD_CPU:-0}"]
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    mem_limit: 100m
+    cpus: 1
+  proxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    profiles: ["full"]
+    ports: ["127.0.0.1:8474:8474"]
+    mem_limit: 80m
+  proxy-init:
+    image: curlimages/curl:8.12.1
+    profiles: ["full"]
+    depends_on: [proxy,inventory]
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        until curl --fail --silent http://proxy:8474/proxies; do sleep 1; done
+        curl -fsS -X POST http://proxy:8474/proxies -H 'Content-Type: application/json' -d '{"name":"inventory","listen":"0.0.0.0:8666","upstream":"inventory:8080","enabled":true}' || curl -fsS http://proxy:8474/proxies/inventory
+        if [ "${TD_NETWORK_MS:-0}" -gt 0 ]; then
+          curl -fsS -X POST http://proxy:8474/proxies/inventory/toxics -H 'Content-Type: application/json' -d '{"name":"latency","type":"latency","stream":"downstream","attributes":{"latency":'${TD_NETWORK_MS:-0}',"jitter":0}}'
+        fi
+  checkout:
+    build: ./fixture
+    command: ["--role","checkout","--bind","0.0.0.0:8080","--output","/data","--inventory","${TD_INVENTORY_URL:-http://inventory:8080}","--payment","http://payment:8080","--shipping","http://shipping:8080"]
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+    depends_on: [inventory,payment,shipping,collector]
+    ports: ["127.0.0.1:8080:8080"]
+    mem_limit: 120m
+    cpus: 1
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: ["./infra/collector.yaml:/etc/otelcol/config.yaml:ro"]
+    depends_on: [jaeger]
+    ports: ["127.0.0.1:4318:4318"]
+    mem_limit: 160m
+  jaeger:
+    image: jaegertracing/all-in-one:1.66.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "3000"
+    ports: ["127.0.0.1:16686:16686"]
+    mem_limit: 200m
+  k6:
+    image: grafana/k6:0.57.0
+    profiles: ["full"]
+    volumes: ["./infra/workload.js:/scripts/workload.js:ro"]
+    command: ["run","/scripts/workload.js"]
+    depends_on: [checkout]
+    mem_limit: 128m
+volumes:
+  pgdata:

@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS revisions(id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS workloads(hash TEXT PRIMARY KEY, spec TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, revision TEXT NOT NULL REFERENCES revisions(id), workload_hash TEXT NOT NULL REFERENCES workloads(hash), config_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, metrics TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS traces(run_id TEXT REFERENCES runs(id) ON DELETE CASCADE, trace_id TEXT, route TEXT NOT NULL, status TEXT NOT NULL, duration_ns BIGINT NOT NULL CHECK(duration_ns>=0), PRIMARY KEY(run_id,trace_id));
+CREATE TABLE IF NOT EXISTS spans(run_id TEXT NOT NULL, trace_id TEXT NOT NULL, span_id TEXT NOT NULL, parent_id TEXT, service TEXT NOT NULL, operation TEXT NOT NULL, start_ns BIGINT NOT NULL, duration_ns BIGINT NOT NULL CHECK(duration_ns>=0), status TEXT NOT NULL, attributes TEXT NOT NULL, PRIMARY KEY(run_id,trace_id,span_id), FOREIGN KEY(run_id,trace_id) REFERENCES traces(run_id,trace_id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS spans_service_time ON spans(run_id, service, start_ns);
+CREATE INDEX IF NOT EXISTS traces_route ON traces(run_id,route);
+CREATE TABLE IF NOT EXISTS findings(id TEXT PRIMARY KEY, baseline_run TEXT REFERENCES runs(id), candidate_run TEXT REFERENCES runs(id), result TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS hypotheses(finding_id TEXT REFERENCES findings(id) ON DELETE CASCADE, operation TEXT, score REAL NOT NULL, evidence TEXT NOT NULL, PRIMARY KEY(finding_id,operation));
+CREATE TABLE IF NOT EXISTS trials(finding_id TEXT REFERENCES findings(id) ON DELETE CASCADE, seq INTEGER, intervention TEXT NOT NULL, outcome TEXT NOT NULL, PRIMARY KEY(finding_id,seq));
+CREATE TABLE IF NOT EXISTS artifacts(finding_id TEXT REFERENCES findings(id) ON DELETE CASCADE, path TEXT, sha256 TEXT NOT NULL, PRIMARY KEY(finding_id,path));
+CREATE TABLE IF NOT EXISTS resource_metrics(run_id TEXT REFERENCES runs(id) ON DELETE CASCADE, service TEXT, metric TEXT, value REAL NOT NULL, PRIMARY KEY(run_id,service,metric));

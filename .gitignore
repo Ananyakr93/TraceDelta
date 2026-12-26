@@ -1,0 +1,33 @@
+# Local runtime and private investigations
+/data/
+/bin/
+/portable/python313/
+/portable/vendor-*/
+/portable/research-*/
+/portable/licenses-go/
+/examples/stockroom_api/run/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.jsonl
+*.log
+*.zip
+*.exe
+*.dll
+*.pyd
+*.joblib
+
+# Build and test artifacts
+.venv*/
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+coverage.xml
+/evidence/stockroom-real-diagnose.png
+/evidence/stockroom-real-fix.png
+/evidence/stockroom-real-summary.md
+/evidence/demo-lab-*.png

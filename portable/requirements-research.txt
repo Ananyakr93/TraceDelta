@@ -1,0 +1,13 @@
+# Optional advanced research tools only. All available dashboard experiments work without these.
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.6.0
+threadpoolctl==3.8.0
+narwhals==2.31.0
+psycopg==3.3.11
+psycopg-binary==3.3.11
+opentelemetry-proto==1.46.2
+protobuf==7.37.1
+packaging==26.4
+tzdata==2026.6; sys_platform == "win32"

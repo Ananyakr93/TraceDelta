@@ -1,0 +1,39 @@
+name: TraceDelta CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.12"
+          cache-dependency-path: fixture/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build and test Go services
+        run: |
+          cd fixture
+          go test -race ./...
+          go vet ./...
+          mkdir -p ../bin
+          go build -trimpath -o ../bin/fixture .
+      - name: Build dashboard and install test dependencies
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend
+          test -f engine/tracedelta/static/workspace.html
+          python -m pip install -e '.[dev,postgres,otel]'
+      - name: Run API, regression, trace and core tests
+        env:
+          TD_FIXTURE: bin/fixture
+        run: python -m pytest -q
